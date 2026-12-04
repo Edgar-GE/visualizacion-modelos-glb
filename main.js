@@ -56,7 +56,7 @@ const toastEl = document.getElementById('toast');
 let isFlying = false;
 let isInspecting360 = false;
 let savedView = null;
-let selectionEnabled = false;
+let selectionEnabled = true;
 let spawnMode = 'origin'; // 'origin' | 'camera'
 let selectedModel = null;
 const loadedModels = [];
@@ -772,8 +772,8 @@ function enterInspect360() {
     selectedModel,
   };
 
-  if (!selectedModel && loadedModels.length > 0) {
-    selectedModel = loadedModels[loadedModels.length - 1];
+  if (!selectedModel && loadedModels.length === 1) {
+    selectedModel = loadedModels[0];
   }
 
   // Ocultar piso, niebla, demás modelos y gizmo
