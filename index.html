@@ -19,18 +19,25 @@
 <body>
   <div id="viewport"></div>
 
-  <!-- Menú principal -->
-  <aside id="menu" class="hud-panel">
-    <div class="menu-header">
-      <h1>Pruebas 3D</h1>
-      <span class="badge">1m / 10cm</span>
-    </div>
+  <!-- Selector de modo arriba al centro -->
+  <div id="view-mode-bar" class="hud-panel view-mode-bar" role="group" aria-label="Modo de vista">
+    <button id="btn-view-scenario" class="btn-seg active" type="button" aria-pressed="true">
+      Vista Escenario
+    </button>
+    <button id="btn-view-360" class="btn-seg" type="button" aria-pressed="false">
+      Vista 360°
+    </button>
+  </div>
 
+  <!-- Menú principal -->
+  <aside id="menu">
     <div class="menu-group">
-      <button id="btn-fly" class="btn-toggle" type="button" aria-pressed="false">
-        <span class="dot"></span>
-        <span>Modo Volar: <strong id="fly-status">OFF</strong></span>
-      </button>
+      <span class="field-label">Escena (.zip):</span>
+      <div class="segmented-buttons">
+        <button id="btn-save-zip" class="btn-small" type="button">Guardar ZIP</button>
+        <button id="btn-load-zip" class="btn-small" type="button">Cargar ZIP</button>
+      </div>
+      <input id="zip-file-input" type="file" accept=".zip" class="hidden" />
     </div>
 
     <div class="menu-group">
@@ -45,20 +52,50 @@
       </div>
     </div>
 
-    <div class="menu-group">
+    <div class="menu-group select-group">
       <button id="btn-select" class="btn-toggle" type="button" aria-pressed="false">
         <span class="dot"></span>
         <span>Seleccionar / Mover: <strong id="select-status">OFF</strong></span>
       </button>
-    </div>
 
-    <div class="menu-group">
-      <span class="field-label">Escena (.zip):</span>
-      <div class="segmented-buttons">
-        <button id="btn-save-zip" class="btn-small" type="button">Guardar ZIP</button>
-        <button id="btn-load-zip" class="btn-small" type="button">Cargar ZIP</button>
+      <!-- Controles contextuales cuando hay un objeto seleccionado -->
+      <div id="selection-info" class="selection-info hidden">
+        <div class="selection-block">
+          <span class="block-label">Objeto</span>
+          <div class="selection-name" id="selected-name">Modelo</div>
+        </div>
+        <div class="selection-block">
+          <span class="block-label">Dimensiones</span>
+          <div class="selection-dims" id="selected-dims">0.00 × 0.00 × 0.00 m</div>
+        </div>
+        <div id="anim-controls" class="menu-group hidden">
+          <div id="anim-select-wrap" class="menu-group hidden">
+            <label class="field-label" for="anim-select">Animación:</label>
+            <select id="anim-select" class="select-input"></select>
+          </div>
+          <div class="segmented-buttons">
+            <button id="btn-anim-play" class="btn-small" type="button" title="Reproducir o reiniciar">Play</button>
+            <button id="btn-anim-pause" class="btn-small" type="button" title="Pausar animación">Pausa</button>
+            <button id="btn-anim-loop" class="btn-seg" type="button" aria-pressed="false"
+              title="Repetir animación">Loop: OFF</button>
+          </div>
+        </div>
+        <div class="selection-actions-group">
+          <div class="selection-actions">
+            <button id="btn-inspect-360" class="btn-small btn-accent" type="button" title="Inspeccionar objeto en 360°">
+              Vista 360°
+            </button>
+          </div>
+          <div class="selection-actions">
+            <button id="btn-center-origin" class="btn-small" type="button" title="Mover al origen (0,0,0)">
+              Mover a (0,0,0)
+            </button>
+            <button id="btn-delete" class="btn-small btn-danger" type="button" title="Eliminar modelo (Supr)">
+              Eliminar
+            </button>
+          </div>
+        </div>
       </div>
-      <input id="zip-file-input" type="file" accept=".zip" class="hidden" />
     </div>
 
     <div class="menu-group light-group">
@@ -75,34 +112,11 @@
       <input id="light-elevation" class="range-input" type="range" min="10" max="85" value="52" />
     </div>
 
-    <!-- Controles contextuales cuando hay un objeto seleccionado -->
-    <div id="selection-info" class="selection-info hidden">
-      <div class="selection-name" id="selected-name">Modelo</div>
-      <div class="selection-dims" id="selected-dims">0.00 × 0.00 × 0.00 m</div>
-      <div id="anim-controls" class="menu-group hidden">
-        <div id="anim-select-wrap" class="menu-group hidden">
-          <label class="field-label" for="anim-select">Animación:</label>
-          <select id="anim-select" class="select-input"></select>
-        </div>
-        <div class="segmented-buttons">
-          <button id="btn-anim-play" class="btn-small" type="button" title="Reproducir o reiniciar">Play</button>
-          <button id="btn-anim-pause" class="btn-small" type="button" title="Pausar animación">Pausa</button>
-          <button id="btn-anim-loop" class="btn-seg" type="button" aria-pressed="false" title="Repetir animación">Loop: OFF</button>
-        </div>
-      </div>
-      <div class="selection-actions">
-        <button id="btn-inspect-360" class="btn-small btn-accent" type="button" title="Inspeccionar objeto en 360°">
-          Vista 360°
-        </button>
-      </div>
-      <div class="selection-actions">
-        <button id="btn-center-origin" class="btn-small" type="button" title="Mover al origen (0,0,0)">
-          Mover a (0,0,0)
-        </button>
-        <button id="btn-delete" class="btn-small btn-danger" type="button" title="Eliminar modelo (Supr)">
-          Eliminar
-        </button>
-      </div>
+    <div class="menu-group">
+      <button id="btn-fly" class="btn-toggle" type="button" aria-pressed="false">
+        <span class="dot"></span>
+        <span>Modo Volar: <strong id="fly-status">OFF</strong></span>
+      </button>
     </div>
   </aside>
 
@@ -116,12 +130,13 @@
     <span><b>WASD / Flechas</b> Caminar</span>
     <span><b>Shift</b> Correr</span>
     <span><b>Clic + Arrastrar</b> o <b>Q / E</b> Girar</span>
-    <span id="fly-help" class="hidden"><b>Espacio / C</b> Subir / Bajar</span>
+    <span id="fly-help" class="hidden"><b>E / Q</b> o <b>Espacio / C</b> Subir / Bajar</span>
     <span><b>Arrastra .glb / .gltf</b> para cargar</span>
   </div>
   <div id="inspect-help" class="hud-panel help-bar hidden">
     <span><b>Clic + Arrastrar</b> Orbitar 360°</span>
     <span><b>Rueda</b> Zoom</span>
+    <span><b>Arrastra .glb / .gltf</b> para cargar</span>
     <span><b>Esc</b> Salir</span>
   </div>
 

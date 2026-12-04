@@ -43,6 +43,8 @@ const btnAnimPause = document.getElementById('btn-anim-pause');
 const btnAnimLoop = document.getElementById('btn-anim-loop');
 const btnInspect360 = document.getElementById('btn-inspect-360');
 const btnExit360 = document.getElementById('btn-exit-360');
+const btnViewScenario = document.getElementById('btn-view-scenario');
+const btnView360 = document.getElementById('btn-view-360');
 const menuEl = document.getElementById('menu');
 const controlsHelp = document.getElementById('controls-help');
 const inspectHelp = document.getElementById('inspect-help');
@@ -420,7 +422,7 @@ function showToast(message) {
 }
 
 function updateSelectionUI() {
-  if (!selectionEnabled || !selectedModel) {
+  if ((!selectionEnabled && !isInspecting360) || !selectedModel) {
     selectionInfo.classList.add('hidden');
     selectionBox.visible = false;
     transformControls.detach();
@@ -437,8 +439,18 @@ function updateSelectionUI() {
   box.getSize(size);
   selectedDimsEl.textContent = `X: ${size.x.toFixed(2)} m · Y: ${size.y.toFixed(2)} m · Z: ${size.z.toFixed(2)} m`;
 
-  selectionBox.setFromObject(selectedModel);
-  selectionBox.visible = true;
+  if (!isInspecting360) {
+    selectionBox.setFromObject(selectedModel);
+    selectionBox.visible = true;
+    transformControls.attach(selectedModel);
+    transformControls.visible = true;
+    transformControls.enabled = true;
+  } else {
+    selectionBox.visible = false;
+    transformControls.detach();
+    transformControls.visible = false;
+    transformControls.enabled = false;
+  }
 
   const anims = selectedModel.userData.animations;
   if (anims && anims.length > 0) {
@@ -466,9 +478,11 @@ function updateSelectionUI() {
     animControls.classList.add('hidden');
   }
 
-  transformControls.attach(selectedModel);
-  transformControls.visible = true;
-  transformControls.enabled = true;
+  if (!isInspecting360) {
+    transformControls.attach(selectedModel);
+    transformControls.visible = true;
+    transformControls.enabled = true;
+  }
 }
 
 function selectModel(model) {
@@ -622,26 +636,38 @@ function loadDroppedFiles(fileList) {
         }
       });
 
-      if (spawnMode === 'camera') {
-        model.updateMatrixWorld(true);
-        const box = new THREE.Box3().setFromObject(model);
-        const center = new THREE.Vector3();
-        const size = new THREE.Vector3();
-        box.getCenter(center);
-        box.getSize(size);
-        const maxDim = Math.max(size.x, size.y, size.z);
-        const target = getCameraSpawnTarget(maxDim);
-        model.position.set(
-          target.x - center.x,
-          target.y - center.y,
-          target.z - center.z
-        );
-      } else {
+      if (isInspecting360) {
         model.position.set(0, 0, 0);
-      }
+        model.userData.loadedIn360 = true;
+        addModelToScene(model);
+        selectedModel = model;
+        loadedModels.forEach((m) => {
+          m.visible = m === model;
+        });
+        focusOrbitOnModel(model);
+        updateSelectionUI();
+      } else {
+        if (spawnMode === 'camera') {
+          model.updateMatrixWorld(true);
+          const box = new THREE.Box3().setFromObject(model);
+          const center = new THREE.Vector3();
+          const size = new THREE.Vector3();
+          box.getCenter(center);
+          box.getSize(size);
+          const maxDim = Math.max(size.x, size.y, size.z);
+          const target = getCameraSpawnTarget(maxDim);
+          model.position.set(
+            target.x - center.x,
+            target.y - center.y,
+            target.z - center.z
+          );
+        } else {
+          model.position.set(0, 0, 0);
+        }
 
-      addModelToScene(model);
-      pushHistory({ type: 'add', model });
+        addModelToScene(model);
+        pushHistory({ type: 'add', model });
+      }
 
       showToast(`Cargado: ${mainFile.name}`);
       fileURLs.forEach((u) => URL.revokeObjectURL(u));
@@ -709,33 +735,18 @@ btnCenterOrigin.addEventListener('click', () => {
 
 btnDelete.addEventListener('click', deleteSelectedModel);
 
-function enterInspect360() {
-  if (!selectedModel || isInspecting360) return;
-  isInspecting360 = true;
+function focusOrbitOnModel(model) {
+  if (!model) {
+    orbitControls.target.set(0, 0, 0);
+    camera.position.set(0, 0.8, 2.5);
+    orbitControls.minDistance = 0.1;
+    orbitControls.maxDistance = 30;
+    orbitControls.update();
+    return;
+  }
 
-  savedView = {
-    position: camera.position.clone(),
-    yaw,
-    pitch,
-  };
-
-  // Ocultar piso, niebla, demás modelos y gizmo
-  floorGroup.visible = false;
-  scene.background = neutralGrayColor;
-  scene.fog = null;
-
-  loadedModels.forEach((m) => {
-    m.visible = m === selectedModel;
-  });
-
-  selectionBox.visible = false;
-  transformControls.detach();
-  transformControls.visible = false;
-  transformControls.enabled = false;
-
-  // Ubicar cámara cerca del centro de la geometría
-  selectedModel.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(selectedModel);
+  model.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(model);
   const center = new THREE.Vector3();
   const size = new THREE.Vector3();
   box.getCenter(center);
@@ -747,13 +758,47 @@ function enterInspect360() {
   camera.position.set(center.x, center.y + maxDim * 0.25, center.z + dist);
   orbitControls.minDistance = Math.max(0.1, maxDim * 0.35);
   orbitControls.maxDistance = Math.max(12, maxDim * 12);
-  orbitControls.enabled = true;
   orbitControls.update();
+}
+
+function enterInspect360() {
+  if (isInspecting360) return;
+  isInspecting360 = true;
+
+  savedView = {
+    position: camera.position.clone(),
+    yaw,
+    pitch,
+    selectedModel,
+  };
+
+  if (!selectedModel && loadedModels.length > 0) {
+    selectedModel = loadedModels[loadedModels.length - 1];
+  }
+
+  // Ocultar piso, niebla, demás modelos y gizmo
+  floorGroup.visible = false;
+  scene.background = neutralGrayColor;
+  scene.fog = null;
+
+  loadedModels.forEach((m) => {
+    m.visible = m === selectedModel;
+  });
+
+  orbitControls.enabled = true;
+  focusOrbitOnModel(selectedModel);
 
   menuEl.classList.add('inspect-mode');
+  btnViewScenario.classList.remove('active');
+  btnViewScenario.setAttribute('aria-pressed', 'false');
+  btnView360.classList.add('active');
+  btnView360.setAttribute('aria-pressed', 'true');
   btnExit360.classList.remove('hidden');
   controlsHelp.classList.add('hidden');
   inspectHelp.classList.remove('hidden');
+  dropHint.textContent = 'Se abrirá directo en Vista 360°';
+
+  updateSelectionUI();
 }
 
 function exitInspect360() {
@@ -766,6 +811,21 @@ function exitInspect360() {
   scene.background = skyColor;
   scene.fog = sceneFog;
 
+  // Eliminar modelos cargados únicamente en Vista 360°
+  for (let i = loadedModels.length - 1; i >= 0; i--) {
+    const m = loadedModels[i];
+    if (m.userData.loadedIn360) {
+      removeModelFromScene(m);
+      m.traverse((child) => {
+        if (child.isMesh) {
+          child.geometry?.dispose();
+          const mats = Array.isArray(child.material) ? child.material : [child.material];
+          mats.forEach((mat) => mat?.dispose?.());
+        }
+      });
+    }
+  }
+
   loadedModels.forEach((m) => {
     m.visible = true;
   });
@@ -775,19 +835,32 @@ function exitInspect360() {
     yaw = savedView.yaw;
     pitch = savedView.pitch;
     camera.rotation.set(pitch, yaw, 0);
+    selectedModel = loadedModels.includes(savedView.selectedModel)
+      ? savedView.selectedModel
+      : null;
     savedView = null;
   }
 
   menuEl.classList.remove('inspect-mode');
+  btnViewScenario.classList.add('active');
+  btnViewScenario.setAttribute('aria-pressed', 'true');
+  btnView360.classList.remove('active');
+  btnView360.setAttribute('aria-pressed', 'false');
   btnExit360.classList.add('hidden');
   controlsHelp.classList.remove('hidden');
   inspectHelp.classList.add('hidden');
+  dropHint.textContent =
+    spawnMode === 'origin'
+      ? 'Se colocará en (0, 0, 0)'
+      : 'Se colocará centrado frente a la cámara';
 
   updateSelectionUI();
 }
 
 btnInspect360.addEventListener('click', enterInspect360);
 btnExit360.addEventListener('click', exitInspect360);
+btnViewScenario.addEventListener('click', exitInspect360);
+btnView360.addEventListener('click', enterInspect360);
 
 // --- Guardar y Cargar Escena en ZIP ---
 function loadGltfFromFiles(files, mainFileName) {
@@ -1092,9 +1165,11 @@ const rightVec = new THREE.Vector3();
 const upVec = new THREE.Vector3(0, 1, 0);
 
 function updateMovement(dt) {
-  // Giro con teclas Q / E
-  if (keys.has('KeyQ')) yaw += KEY_TURN_SPEED * dt;
-  if (keys.has('KeyE')) yaw -= KEY_TURN_SPEED * dt;
+  // Giro con teclas Q / E solo al caminar (al volar Q/E bajan/suben)
+  if (!isFlying) {
+    if (keys.has('KeyQ')) yaw += KEY_TURN_SPEED * dt;
+    if (keys.has('KeyE')) yaw -= KEY_TURN_SPEED * dt;
+  }
 
   camera.rotation.set(pitch, yaw, 0);
 
@@ -1117,8 +1192,8 @@ function updateMovement(dt) {
     moveVec.addScaledVector(forwardVec, forwardInput);
     moveVec.addScaledVector(rightVec, strafeInput);
 
-    if (keys.has('Space')) moveVec.y += 1;
-    if (keys.has('KeyC')) moveVec.y -= 1;
+    if (keys.has('Space') || keys.has('KeyE')) moveVec.y += 1;
+    if (keys.has('KeyC') || keys.has('KeyQ')) moveVec.y -= 1;
   } else {
     forwardVec.set(-Math.sin(yaw), 0, -Math.cos(yaw));
     rightVec.set(Math.cos(yaw), 0, -Math.sin(yaw));

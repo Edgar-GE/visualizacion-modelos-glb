@@ -37,36 +37,25 @@ body {
 }
 
 #menu {
+  position: fixed;
   top: 14px;
   left: 14px;
   width: 248px;
-  padding: 12px 14px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+  z-index: 10;
 }
 
-.menu-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  padding-bottom: 8px;
-}
-
-.menu-header h1 {
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.2px;
-}
-
-.badge {
-  font-size: 11px;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: rgba(56, 189, 248, 0.18);
-  color: #7dd3fc;
-  border: 1px solid rgba(56, 189, 248, 0.35);
+#menu > .menu-group,
+#menu > .selection-info {
+  background: rgba(18, 22, 28, 0.78);
+  backdrop-filter: blur(8px);
+  color: #f1f5f9;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  padding: 10px 12px;
 }
 
 .menu-group {
@@ -147,12 +136,30 @@ body {
 }
 
 .selection-info {
-  margin-top: 2px;
-  padding-top: 10px;
+  margin-top: 6px;
+  padding-top: 8px;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+}
+
+.selection-block {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.block-label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: #94a3b8;
 }
 
 .selection-name {
@@ -170,10 +177,17 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.selection-actions-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
 .selection-actions {
   display: flex;
   gap: 6px;
-  margin-top: 2px;
 }
 
 .btn-small {
@@ -273,8 +287,7 @@ body {
 }
 
 .light-group {
-  padding-top: 6px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  gap: 6px;
 }
 
 .slider-row {
@@ -338,26 +351,35 @@ body {
   border-color: rgba(248, 113, 113, 0.7);
 }
 
-/* En modo Vista 360° solo quedan visibles el menú de luz y el de animaciones */
-#menu.inspect-mode .menu-header,
-#menu.inspect-mode > .menu-group:not(.light-group),
-#menu.inspect-mode .selection-name,
-#menu.inspect-mode .selection-dims,
-#menu.inspect-mode .selection-actions {
+.view-mode-bar {
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px;
+  display: flex;
+  gap: 8px;
+  width: 280px;
+}
+
+.view-mode-bar .btn-seg {
+  padding: 8px 14px;
+  font-size: 13px;
+}
+
+/* En modo Vista 360° solo quedan visibles la luz y las animaciones en el menú lateral */
+#menu.inspect-mode > .menu-group:not(.light-group):not(.select-group),
+#menu.inspect-mode .select-group > #btn-select,
+#menu.inspect-mode .selection-block,
+#menu.inspect-mode .selection-actions-group {
   display: none;
 }
 
-#menu.inspect-mode .light-group {
-  border-top: none;
-  padding-top: 0;
-}
-
 #menu.inspect-mode .selection-info {
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
   margin-top: 0;
-  padding-top: 8px;
+  padding-top: 0;
+  border-top: none;
 }
 
-#menu.inspect-mode .selection-info:has(#anim-controls.hidden) {
+#menu.inspect-mode .select-group:has(#anim-controls.hidden) {
   display: none;
 }
