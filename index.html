@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visor de Modelos 3D — Pruebas de Tamaño y Posición</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./libs/three/build/three.module.js",
+        "three/addons/": "./libs/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+
+<body>
+  <div id="viewport"></div>
+
+  <!-- Menú principal -->
+  <aside id="menu" class="hud-panel">
+    <div class="menu-header">
+      <h1>Pruebas 3D</h1>
+      <span class="badge">1m / 10cm</span>
+    </div>
+
+    <div class="menu-group">
+      <button id="btn-fly" class="btn-toggle" type="button" aria-pressed="false">
+        <span class="dot"></span>
+        <span>Modo Volar: <strong id="fly-status">OFF</strong></span>
+      </button>
+    </div>
+
+    <div class="menu-group">
+      <span class="field-label">Al soltar modelo:</span>
+      <div class="segmented-buttons" role="group" aria-label="Posición al soltar modelo">
+        <button id="btn-spawn-origin" class="btn-seg active" type="button" aria-pressed="true">
+          Origen (0,0,0)
+        </button>
+        <button id="btn-spawn-camera" class="btn-seg" type="button" aria-pressed="false">
+          Frente a cámara
+        </button>
+      </div>
+    </div>
+
+    <div class="menu-group">
+      <button id="btn-select" class="btn-toggle" type="button" aria-pressed="false">
+        <span class="dot"></span>
+        <span>Seleccionar / Mover: <strong id="select-status">OFF</strong></span>
+      </button>
+    </div>
+
+    <div class="menu-group">
+      <span class="field-label">Escena (.zip):</span>
+      <div class="segmented-buttons">
+        <button id="btn-save-zip" class="btn-small" type="button">Guardar ZIP</button>
+        <button id="btn-load-zip" class="btn-small" type="button">Cargar ZIP</button>
+      </div>
+      <input id="zip-file-input" type="file" accept=".zip" class="hidden" />
+    </div>
+
+    <div class="menu-group light-group">
+      <div class="slider-row">
+        <label class="field-label" for="light-azimuth">Luz del cielo (giro):</label>
+        <span class="slider-val" id="light-azimuth-val">50°</span>
+      </div>
+      <input id="light-azimuth" class="range-input" type="range" min="0" max="360" value="50" />
+
+      <div class="slider-row">
+        <label class="field-label" for="light-elevation">Altura:</label>
+        <span class="slider-val" id="light-elevation-val">52°</span>
+      </div>
+      <input id="light-elevation" class="range-input" type="range" min="10" max="85" value="52" />
+    </div>
+
+    <!-- Controles contextuales cuando hay un objeto seleccionado -->
+    <div id="selection-info" class="selection-info hidden">
+      <div class="selection-name" id="selected-name">Modelo</div>
+      <div class="selection-dims" id="selected-dims">0.00 × 0.00 × 0.00 m</div>
+      <div id="anim-controls" class="menu-group hidden">
+        <div id="anim-select-wrap" class="menu-group hidden">
+          <label class="field-label" for="anim-select">Animación:</label>
+          <select id="anim-select" class="select-input"></select>
+        </div>
+        <div class="segmented-buttons">
+          <button id="btn-anim-play" class="btn-small" type="button" title="Reproducir o reiniciar">Play</button>
+          <button id="btn-anim-pause" class="btn-small" type="button" title="Pausar animación">Pausa</button>
+          <button id="btn-anim-loop" class="btn-seg" type="button" aria-pressed="false" title="Repetir animación">Loop: OFF</button>
+        </div>
+      </div>
+      <div class="selection-actions">
+        <button id="btn-inspect-360" class="btn-small btn-accent" type="button" title="Inspeccionar objeto en 360°">
+          Vista 360°
+        </button>
+      </div>
+      <div class="selection-actions">
+        <button id="btn-center-origin" class="btn-small" type="button" title="Mover al origen (0,0,0)">
+          Mover a (0,0,0)
+        </button>
+        <button id="btn-delete" class="btn-small btn-danger" type="button" title="Eliminar modelo (Supr)">
+          Eliminar
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Botón salir de Vista 360° -->
+  <button id="btn-exit-360" class="hud-panel btn-exit-360 hidden" type="button" title="Salir de Vista 360° (Esc)">
+    ✕ Salir (Esc)
+  </button>
+
+  <!-- Ayuda de controles -->
+  <div id="controls-help" class="hud-panel help-bar">
+    <span><b>WASD / Flechas</b> Caminar</span>
+    <span><b>Shift</b> Correr</span>
+    <span><b>Clic + Arrastrar</b> o <b>Q / E</b> Girar</span>
+    <span id="fly-help" class="hidden"><b>Espacio / C</b> Subir / Bajar</span>
+    <span><b>Arrastra .glb / .gltf</b> para cargar</span>
+  </div>
+  <div id="inspect-help" class="hud-panel help-bar hidden">
+    <span><b>Clic + Arrastrar</b> Orbitar 360°</span>
+    <span><b>Rueda</b> Zoom</span>
+    <span><b>Esc</b> Salir</span>
+  </div>
+
+  <!-- Overlay de Drag & Drop -->
+  <div id="drop-overlay" class="drop-overlay hidden">
+    <div class="drop-box">
+      <p>Suelta aquí tu archivo <strong>.glb</strong> o <strong>.gltf</strong></p>
+      <small id="drop-hint">Se colocará en (0, 0, 0)</small>
+    </div>
+  </div>
+
+  <!-- Notificación breve -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="./libs/jszip.min.js"></script>
+  <script type="module" src="main.js"></script>
+</body>
+
+</html>
